@@ -260,6 +260,35 @@
   <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
   <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- ==================== FLOATING AMBIENT AI LISTENER HUD ==================== -->
+  <div id="ambient-ai-hud" class="fixed bottom-6 left-4 md:left-72 z-30 hidden max-w-xs sm:max-w-sm rounded-3xl p-3.5 shadow-2xl border backdrop-blur-md transition-all" style="background-color: color-mix(in srgb, var(--bg-card) 94%, transparent); border-color: var(--accent);">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <div class="flex items-center gap-2">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+        </span>
+        <span class="text-xs font-bold" style="color: var(--accent);">Barry IA Escuchando</span>
+        <span id="ambient-ai-bg-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-semibold">Activo 24/7</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="openSettingsModal('ai')" class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] hover:bg-slate-500/10" title="Configurar Motor IA">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+        <button onclick="stopAmbientAIListener()" class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-rose-500 hover:bg-rose-500/10" title="Detener escucha">
+          <i class="fa-solid fa-stop"></i>
+        </button>
+      </div>
+    </div>
+    <p id="ambient-ai-live-transcript" class="text-xs italic line-clamp-2 min-h-[18px]" style="color: var(--text-muted);">
+      Habla con naturalidad... Barry filtrará lo trivial y redactará entradas reflexivas solo con lo relevante.
+    </p>
+    <div id="ambient-ai-status-line" class="mt-1.5 pt-1.5 border-t flex items-center justify-between text-[10px]" style="border-color: var(--border-color); color: var(--text-muted);">
+      <span id="ambient-ai-decision">Esperando conversación relevante...</span>
+      <button onclick="flushAmbientBufferNow()" class="font-bold underline ml-2 shrink-0" style="color: var(--accent);">Analizar ya</button>
+    </div>
+  </div>
+
   <!-- ==================== MOBILE TOP HEADER ==================== -->
   <header class="md:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-30" style="background-color: var(--bg-sidebar); border-color: var(--border-color);">
     <div class="flex items-center gap-2.5">
@@ -269,6 +298,9 @@
       <span id="mobile-diary-title" class="font-bold text-base truncate max-w-[160px]">ItsMarioDiary</span>
     </div>
     <div class="flex items-center gap-2">
+      <button onclick="toggleAmbientAIListener()" id="mobile-ai-mic-btn" class="p-2 rounded-xl text-xs font-semibold transition relative" style="background-color: var(--accent-soft); color: var(--accent);" title="Escucha IA Continua (Segundo plano)">
+        <i class="fa-solid fa-ear-listen"></i>
+      </button>
       <button onclick="openAmbienceModal()" class="p-2 rounded-xl text-xs font-semibold" style="background-color: var(--accent-soft); color: var(--accent);" title="Sonidos Ambientales">
         <i class="fa-solid fa-headphones"></i>
       </button>
@@ -388,6 +420,12 @@
 
       <!-- Search & Ambience & Profile -->
       <div class="flex items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+        <button onclick="toggleAmbientAIListener()" id="top-ai-listener-btn" class="px-3.5 h-9 rounded-full flex items-center gap-2 border shadow-xs text-xs font-semibold transition hover:scale-105" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--accent);" title="Activar Escucha IA Continua (incluso en segundo plano)">
+          <span id="ai-listener-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <i class="fa-solid fa-ear-listen"></i>
+          <span class="hidden lg:inline" id="top-ai-listener-label">Escucha IA</span>
+        </button>
+
         <button onclick="openAmbienceModal()" id="top-ambience-btn" class="px-3 h-9 rounded-full flex items-center gap-1.5 border shadow-xs text-xs font-semibold transition hover:scale-105" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--accent);" title="Sonidos Ambientales Relajantes">
           <i class="fa-solid fa-headphones"></i>
           <span class="hidden md:inline" id="top-ambience-label">Ambiente</span>
@@ -1115,6 +1153,9 @@
           <button onclick="switchSettingsTab('security')" data-stab="security" class="stab-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition">
             <i class="fa-solid fa-shield-halved"></i> Seguridad
           </button>
+          <button onclick="switchSettingsTab('ai')" data-stab="ai" class="stab-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition">
+            <i class="fa-solid fa-brain"></i> IA y Escucha Continua
+          </button>
           <button onclick="switchSettingsTab('storage')" data-stab="storage" class="stab-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition">
             <i class="fa-solid fa-database"></i> Almacenamiento y Backup
           </button>
@@ -1223,6 +1264,59 @@
               <div class="text-xs" style="color: var(--text-muted);">Journey Pro Completo — Desbloqueado de por vida</div>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600">ACTIVO GRATIS</span>
+          </div>
+        </div>
+
+        <!-- TAB IA: MOTOR DE RAZONAMIENTO Y ESCUCHA CONTINUA -->
+        <div id="stab-ai" class="stab-content hidden space-y-5">
+          <div class="p-4 rounded-2xl border" style="background-color: var(--bg-app); border-color: var(--border-color);">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-sm flex items-center gap-2">
+                <i class="fa-solid fa-ear-listen text-rose-500"></i>
+                <span>Escucha Ambiental Continua (Incluso en Segundo Plano)</span>
+              </h3>
+              <button onclick="toggleAmbientAIListener()" id="settings-toggle-listener-btn" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-white shadow-xs" style="background-color: var(--accent);">
+                Activar Escucha
+              </button>
+            </div>
+            <p class="text-xs leading-relaxed mb-3" style="color: var(--text-muted);">
+              Cuando está activa, Barry escucha el micrófono de forma continua (incluso si cambias de pestaña, minimizas el navegador o bloqueas la pantalla gracias al bloqueo de suspensión de audio/WakeLock).
+              <strong>No transcribe literalmente:</strong> razona sobre lo que dices, descarta charlas triviales o ruido, y solo crea entradas cuando detecta algo significativo para tu vida, emociones, metas o recuerdos.
+            </p>
+            <div class="flex items-center gap-2 text-xs">
+              <input type="checkbox" id="setting-ai-auto-resume" onchange="saveAISettings()" class="rounded" />
+              <label for="setting-ai-auto-resume">Reanudar escucha automáticamente al abrir la app</label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border space-y-3" style="background-color: var(--bg-app); border-color: var(--border-color);">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-microchip" style="color: var(--accent);"></i>
+              <span>Motor de Inteligencia Artificial Real (LLM)</span>
+            </h3>
+            <p class="text-xs" style="color: var(--text-muted);">
+              Conecta tu clave gratuita de <strong>Google Gemini API</strong> (o déjalo vacío si ya usas un entorno con clave integrada) para que Barry razone con inteligencia artificial generativa real. Si no hay conexión o clave, usa el motor de razonamiento semántico local.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Clave API de Google Gemini (Opcional, se guarda solo en tu navegador)</label>
+              <input type="password" id="setting-gemini-api-key" placeholder="AIzaSy..." onchange="saveAISettings()" class="w-full px-3.5 py-2 rounded-xl border text-xs font-mono outline-none" style="background-color: var(--bg-card); border-color: var(--border-color);" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nivel de exigencia para crear entradas automáticas</label>
+              <select id="setting-ai-sensitivity" onchange="saveAISettings()" class="w-full p-2.5 rounded-xl border text-xs outline-none" style="background-color: var(--bg-card); border-color: var(--border-color);">
+                <option value="strict">Estricto (Solo momentos muy importantes, emociones profundas o logros)</option>
+                <option value="balanced" selected>Equilibrado (Filtra saludos, ruido y trivialidades; guarda vivencias reales)</option>
+                <option value="open">Amplio (Guarda cualquier reflexión, plan o anécdota interesante)</option>
+              </select>
+            </div>
+            <button onclick="saveAISettings(); showToast('Configuración de IA guardada ✓');" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background-color: var(--accent);">
+              Guardar Configuración IA
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl border" style="background-color: var(--bg-app); border-color: var(--border-color);">
+            <h4 class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--text-muted);">Registro de Razonamiento Reciente de Barry</h4>
+            <div id="ai-reasoning-log-list" class="space-y-2 max-h-44 overflow-y-auto text-xs"></div>
           </div>
         </div>
 
@@ -1511,8 +1605,12 @@
         fontSize: '16px',
         lineHeight: '1.65',
         tempUnit: 'C',
-        pinCode: ''
+        pinCode: '',
+        geminiApiKey: '',
+        aiSensitivity: 'balanced',
+        aiAutoResume: false
       },
+      aiReasoningLog: [],
       palChat: [
         {
           role: 'assistant',
@@ -1634,6 +1732,10 @@
       buildInspirationWheel();
       renderHappinessJar();
       renderTimeCapsules();
+      setupBackgroundAudioKeepAlive();
+      if (appState.settings.aiAutoResume) {
+        setTimeout(() => startAmbientAIListener(true), 800);
+      }
 
       document.getElementById('unlock-pin-input').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') attemptUnlock();
@@ -3071,62 +3173,421 @@
       };
     }
 
-    function buildLocalSmartEntryFromMessage(userMessage) {
-      const lower = userMessage.toLowerCase();
+    // =========================================================================
+    // MOTOR DE RAZONAMIENTO IA REAL Y ESCUCHA AMBIENTAL CONTINUA (24/7)
+    // =========================================================================
+    let ambientRecognition = null;
+    let isAmbientListening = false;
+    let ambientTranscriptBuffer = '';
+    let ambientSilenceTimer = null;
+    let keepAliveAudioCtx = null;
+    let keepAliveWakeLock = null;
 
-      const pureQuestionOrCommand = /^(resume|analiza|hazme|dime|qué opinas|cuántas entradas|hola|buenos días|buenas tardes|buenas noches|cómo estás)\b/i.test(userMessage.trim()) && userMessage.trim().split(/\s+/).length <= 8;
-      if (pureQuestionOrCommand) {
-        return { shouldCreateEntry: false, entryData: null };
+    function saveAISettings() {
+      const keyEl = document.getElementById('setting-gemini-api-key');
+      const sensEl = document.getElementById('setting-ai-sensitivity');
+      const autoEl = document.getElementById('setting-ai-auto-resume');
+      if (keyEl) appState.settings.geminiApiKey = keyEl.value.trim();
+      if (sensEl) appState.settings.aiSensitivity = sensEl.value;
+      if (autoEl) appState.settings.aiAutoResume = autoEl.checked;
+      saveAppState();
+    }
+
+    function logAIReasoning(sourceText, created, reason, title = '') {
+      if (!Array.isArray(appState.aiReasoningLog)) appState.aiReasoningLog = [];
+      appState.aiReasoningLog.unshift({
+        time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        source: sourceText.slice(0, 90),
+        created,
+        reason,
+        title
+      });
+      appState.aiReasoningLog = appState.aiReasoningLog.slice(0, 25);
+      saveAppState();
+      renderAIReasoningLog();
+    }
+
+    function renderAIReasoningLog() {
+      const list = document.getElementById('ai-reasoning-log-list');
+      if (!list) return;
+      const logs = appState.aiReasoningLog || [];
+      if (logs.length === 0) {
+        list.innerHTML = `<div style="color: var(--text-muted);">Aún no hay evaluaciones registradas. Habla con Barry o activa la escucha continua.</div>`;
+        return;
+      }
+      list.innerHTML = logs.map(item => `
+        <div class="p-2.5 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color);">
+          <div class="flex items-center justify-between font-bold mb-0.5">
+            <span class="${item.created ? 'text-emerald-600' : 'text-slate-500'}">
+              ${item.created ? '✅ Entrada creada: ' + escapeHtml(item.title) : '⏭️ Descartado (No relevante)'}
+            </span>
+            <span class="text-[10px] font-mono" style="color: var(--text-muted);">${item.time}</span>
+          </div>
+          <div class="text-[11px] italic mb-0.5" style="color: var(--text-muted);">"${escapeHtml(item.source)}..."</div>
+          <div class="text-[11px]"><strong>Razonamiento IA:</strong> ${escapeHtml(item.reason)}</div>
+        </div>
+      `).join('');
+    }
+
+    // Mantiene el hilo de audio y reconocimiento activo incluso si la pestaña pasa a segundo plano o se minimiza
+    function setupBackgroundAudioKeepAlive() {
+      document.addEventListener('visibilitychange', async () => {
+        if (isAmbientListening) {
+          const badge = document.getElementById('ambient-ai-bg-badge');
+          if (document.hidden) {
+            if (badge) badge.textContent = 'Segundo plano';
+            if (keepAliveAudioCtx && keepAliveAudioCtx.state === 'suspended') {
+              keepAliveAudioCtx.resume().catch(() => {});
+            }
+          } else {
+            if (badge) badge.textContent = 'Activo 24/7';
+            requestScreenWakeLock();
+          }
+          // Asegura que el reconocimiento no se detenga al cambiar de ventana
+          if (ambientRecognition) {
+            try { ambientRecognition.start(); } catch (_) {}
+          }
+        }
+      });
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler('play', () => startAmbientAIListener(true));
+          navigator.mediaSession.setActionHandler('pause', () => stopAmbientAIListener());
+        } catch (_) {}
+      }
+    }
+
+    async function requestScreenWakeLock() {
+      if ('wakeLock' in navigator && isAmbientListening) {
+        try {
+          keepAliveWakeLock = await navigator.wakeLock.request('screen');
+        } catch (_) {}
+      }
+    }
+
+    function startSilentAudioKeepAlive() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!keepAliveAudioCtx) {
+          keepAliveAudioCtx = new AudioCtx();
+          // Oscilador ultrasilencioso (ganancia 0.0001) para evitar que el SO suspenda la pestaña en segundo plano
+          const osc = keepAliveAudioCtx.createOscillator();
+          const gain = keepAliveAudioCtx.createGain();
+          osc.frequency.value = 120;
+          gain.gain.value = 0.0001;
+          osc.connect(gain);
+          gain.connect(keepAliveAudioCtx.destination);
+          osc.start();
+        } else if (keepAliveAudioCtx.state === 'suspended') {
+          keepAliveAudioCtx.resume();
+        }
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'Barry IA — Escucha Ambiental Activa',
+            artist: appState.diaryName,
+            album: 'Diario Inteligente en Segundo Plano'
+          });
+          navigator.mediaSession.playbackState = 'playing';
+        }
+      } catch (_) {}
+    }
+
+    function stopSilentAudioKeepAlive() {
+      if (keepAliveAudioCtx) {
+        keepAliveAudioCtx.close().catch(() => {});
+        keepAliveAudioCtx = null;
+      }
+      if (keepAliveWakeLock) {
+        keepAliveWakeLock.release().catch(() => {});
+        keepAliveWakeLock = null;
+      }
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'none';
+      }
+    }
+
+    function toggleAmbientAIListener() {
+      if (isAmbientListening) {
+        stopAmbientAIListener();
+      } else {
+        startAmbientAIListener(false);
+      }
+    }
+
+    function startAmbientAIListener(silentInit = false) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        if (!silentInit) showToast('Tu navegador no soporta reconocimiento de voz continuo (usa Chrome, Edge o Safari).', 'error');
+        return;
       }
 
-      let mood = 'happy';
-      if (/(genial|increíble|espectacular|súper feliz|emocionad|maravillos|🤩)/i.test(lower)) mood = 'very_happy';
-      else if (/(agradecid|gracias|bendecid|afortunad|🥰)/i.test(lower)) mood = 'grateful';
-      else if (/(motivad|energía|logré|conseguí|productiv|meta|🔥)/i.test(lower)) mood = 'motivated';
-      else if (/(triste|llor|extrañ|mal día|deprim|😔)/i.test(lower)) mood = 'sad';
-      else if (/(estres|ansiedad|agobi|cansad|nervios|😫)/i.test(lower)) mood = 'stressed';
-      else if (/(normal|tranquil|calma|relax|😐)/i.test(lower)) mood = 'neutral';
+      if (isAmbientListening) return;
+      isAmbientListening = true;
+      ambientTranscriptBuffer = '';
+
+      startSilentAudioKeepAlive();
+      requestScreenWakeLock();
+      updateAmbientListenerUI(true);
+
+      ambientRecognition = new SpeechRec();
+      ambientRecognition.lang = 'es-ES';
+      ambientRecognition.continuous = true;
+      ambientRecognition.interimResults = true;
+
+      ambientRecognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            ambientTranscriptBuffer = (ambientTranscriptBuffer + ' ' + piece).trim();
+          } else {
+            interim += piece;
+          }
+        }
+
+        const displayStr = (ambientTranscriptBuffer + ' ' + interim).trim();
+        const transcriptEl = document.getElementById('ambient-ai-live-transcript');
+        if (transcriptEl && displayStr) {
+          transcriptEl.textContent = `"${displayStr}"`;
+        }
+
+        // Reinicia el temporizador de pausa natural (3.5 segundos de silencio tras hablar)
+        if (ambientSilenceTimer) clearTimeout(ambientSilenceTimer);
+        if (ambientTranscriptBuffer.length > 0) {
+          const decisionEl = document.getElementById('ambient-ai-decision');
+          if (decisionEl) decisionEl.textContent = 'Capturando contexto... analizando al pausar';
+          ambientSilenceTimer = setTimeout(() => {
+            flushAmbientBufferNow();
+          }, 3500);
+        }
+      };
+
+      ambientRecognition.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          isAmbientListening = false;
+          stopSilentAudioKeepAlive();
+          updateAmbientListenerUI(false);
+          showToast('Permiso de micrófono denegado por el navegador.', 'error');
+        }
+      };
+
+      // Bucle perpetuo: si el navegador corta la sesión tras un silencio largo, se reinicia automáticamente
+      ambientRecognition.onend = () => {
+        if (isAmbientListening) {
+          setTimeout(() => {
+            if (isAmbientListening && ambientRecognition) {
+              try { ambientRecognition.start(); } catch (_) {}
+            }
+          }, 250);
+        }
+      };
+
+      try {
+        ambientRecognition.start();
+        if (!silentInit) {
+          showToast('🎙️ Escucha IA continua activada (funciona incluso en segundo plano)');
+        }
+      } catch (err) {
+        isAmbientListening = false;
+        updateAmbientListenerUI(false);
+      }
+    }
+
+    function stopAmbientAIListener() {
+      isAmbientListening = false;
+      if (ambientSilenceTimer) clearTimeout(ambientSilenceTimer);
+      if (ambientRecognition) {
+        try { ambientRecognition.stop(); } catch (_) {}
+        ambientRecognition = null;
+      }
+      stopSilentAudioKeepAlive();
+      updateAmbientListenerUI(false);
+      showToast('Escucha ambiental IA detenida.');
+    }
+
+    function updateAmbientListenerUI(active) {
+      const hud = document.getElementById('ambient-ai-hud');
+      const dot = document.getElementById('ai-listener-dot');
+      const label = document.getElementById('top-ai-listener-label');
+      const topBtn = document.getElementById('top-ai-listener-btn');
+      const mobBtn = document.getElementById('mobile-ai-mic-btn');
+      const setBtn = document.getElementById('settings-toggle-listener-btn');
+
+      if (hud) {
+        hud.classList.toggle('hidden', !active);
+      }
+      if (dot) {
+        dot.className = active ? 'w-2 h-2 rounded-full bg-rose-500 animate-ping' : 'w-2 h-2 rounded-full bg-slate-400';
+      }
+      if (label) {
+        label.textContent = active ? 'Escuchando...' : 'Escucha IA';
+      }
+      if (topBtn) {
+        topBtn.style.borderColor = active ? '#e11d48' : 'var(--border-color)';
+      }
+      if (mobBtn) {
+        mobBtn.classList.toggle('ring-2', active);
+        mobBtn.classList.toggle('ring-rose-500', active);
+      }
+      if (setBtn) {
+        setBtn.textContent = active ? 'Detener Escucha' : 'Activar Escucha';
+        setBtn.style.backgroundColor = active ? '#e11d48' : 'var(--accent)';
+      }
+    }
+
+    async function flushAmbientBufferNow() {
+      if (ambientSilenceTimer) clearTimeout(ambientSilenceTimer);
+      const textToEvaluate = ambientTranscriptBuffer.trim();
+      ambientTranscriptBuffer = '';
+      if (!textToEvaluate) return;
+
+      const decisionEl = document.getElementById('ambient-ai-decision');
+      const transcriptEl = document.getElementById('ambient-ai-live-transcript');
+      if (decisionEl) decisionEl.innerHTML = `<i class="fa-solid fa-brain animate-pulse mr-1" style="color:var(--accent);"></i> Razonando relevancia...`;
+
+      const aiResult = await fetchBarryGeminiReply(textToEvaluate, true);
+
+      if (aiResult.shouldCreateEntry && aiResult.entryData) {
+        const created = autoCreateEntryFromBarry(aiResult.entryData, textToEvaluate);
+        logAIReasoning(textToEvaluate, true, aiResult.reasoning || 'Vivencia o reflexión relevante detectada.', created.title);
+        if (decisionEl) decisionEl.innerHTML = `<span class="text-emerald-600 font-bold">✓ Guardado: "${escapeHtml(created.title)}"</span>`;
+        if (transcriptEl) transcriptEl.textContent = 'Escuchando nueva conversación...';
+        renderTimeline();
+        if (currentView === 'calendar') renderCalendar();
+        if (currentView === 'atlas') initOrUpdateAtlas();
+      } else {
+        const reason = aiResult.reasoning || 'Charla trivial, ruido o consulta sin valor de diario.';
+        logAIReasoning(textToEvaluate, false, reason);
+        if (decisionEl) decisionEl.innerHTML = `<span class="opacity-80">⏭️ Ignorado (${escapeHtml(reason.slice(0, 42))}...)</span>`;
+        if (transcriptEl) transcriptEl.textContent = 'Escuchando... solo guardaré lo verdaderamente relevante.';
+      }
+    }
+
+    // =========================================================================
+    // MOTOR DE RAZONAMIENTO SEMÁNTICO INTELIGENTE (FALLBACK SIN RED / SIN CLAVE)
+    // =========================================================================
+    function analyzeAndSynthesizeLocally(rawSpeech) {
+      const clean = rawSpeech.replace(/\s+/g, ' ').trim();
+      const lower = clean.toLowerCase();
+      const words = clean.split(/\s+/);
+      const sensitivity = appState.settings.aiSensitivity || 'balanced';
+
+      // 1. Filtro estricto de ruido, pruebas de micro, muletillas, preguntas o charla trivial
+      const trivialPatterns = [
+        /^(hola|hey|buenas|buenos días|buenas tardes|buenas noches|qué tal|cómo estás|probando|uno dos tres|sí|no|vale|ok|ajá|gracias|adiós|hasta luego|oye barry|barry)[\s.,!?]*$/i,
+        /^(qué hora es|qué tiempo hace|pon música|abre|cierra|dime un chiste|resume|analiza|cuántas entradas)/i
+      ];
+
+      if (trivialPatterns.some(rx => rx.test(clean))) {
+        return {
+          shouldCreateEntry: false,
+          reasoning: 'Saludo, prueba de audio o comando rápido sin contenido autobiográfico.',
+          entryData: null
+        };
+      }
+
+      const minWords = sensitivity === 'strict' ? 10 : (sensitivity === 'open' ? 4 : 6);
+      if (words.length < minWords && !/(logré|conseguí|nació|falleció|ascenso|aprobé|terminé|enamor|feliz|triste|ansiedad|miedo|gratitud|sueño)/i.test(lower)) {
+        return {
+          shouldCreateEntry: false,
+          reasoning: `Frase demasiado breve o fragmentada (${words.length} palabras) sin evento significativo.`,
+          entryData: null
+        };
+      }
+
+      // Detectar si es solo una pregunta al aire sin relato personal
+      if (clean.endsWith('?') && !/(me pregunto si|no sé qué hacer con mi|qué pasará con mi)/i.test(lower)) {
+        return {
+          shouldCreateEntry: false,
+          reasoning: 'Pregunta general o duda puntual, no es una vivencia o reflexión de diario.',
+          entryData: null
+        };
+      }
+
+      // 2. Detección de emociones, actividad, lugar y tema central
+      let mood = 'neutral';
+      let moodReflection = '';
+      if (/(genial|increíble|espectacular|súper feliz|emocionad|maravillos|euforia|celebr)/i.test(lower)) {
+        mood = 'very_happy';
+        moodReflection = 'Fue un momento lleno de entusiasmo y alegría que merece ser recordado.';
+      } else if (/(feliz|contento|contenta|bien|alegre|disfrut|bonito|genial)/i.test(lower)) {
+        mood = 'happy';
+        moodReflection = 'Dejó una sensación positiva y reconfortante en el día.';
+      } else if (/(agradecid|gracias|bendecid|afortunad|suerte de tener)/i.test(lower)) {
+        mood = 'grateful';
+        moodReflection = 'Un recordatorio valioso de las cosas buenas que suman en mi vida.';
+      } else if (/(motivad|energía|logré|conseguí|productiv|meta|aprobé|terminé|avancé|proyecto)/i.test(lower)) {
+        mood = 'motivated';
+        moodReflection = 'Un paso firme hacia mis objetivos personales que refuerza mi disciplina.';
+      } else if (/(triste|llor|extrañ|mal día|deprim|dolor|pena|decepcion)/i.test(lower)) {
+        mood = 'sad';
+        moodReflection = 'Expresar esta vulnerabilidad ayuda a procesar lo ocurrido con calma.';
+      } else if (/(estres|ansiedad|agobi|cansad|nervios|presión|saturad|abrumad)/i.test(lower)) {
+        mood = 'stressed';
+        moodReflection = 'Reconocer esta carga mental es el primer paso para bajar el ritmo y cuidarme.';
+      }
 
       let activity = null;
-      if (/(camin|pase|playa|parque|sendero)/i.test(lower)) activity = 'walk';
+      if (/(camin|pase|playa|parque|sendero|puerto)/i.test(lower)) activity = 'walk';
       else if (/(corr|trot|maratón)/i.test(lower)) activity = 'run';
       else if (/(bici|ciclismo)/i.test(lower)) activity = 'bike';
       else if (/(conduc|coche|carretera)/i.test(lower)) activity = 'car';
-      else if (/(viaj|avión|vuelo|vacaciones)/i.test(lower)) activity = 'plane';
-      else if (/(gimnasio|entren|pesas|deporte)/i.test(lower)) activity = 'gym';
+      else if (/(viaj|avión|vuelo|vacaciones|escapada)/i.test(lower)) activity = 'plane';
+      else if (/(gimnasio|entren|pesas|deporte|educación física)/i.test(lower)) activity = 'gym';
       else if (/(leí|leyendo|libro|lectura)/i.test(lower)) activity = 'read';
-      else if (/(trabaj|oficina|reunión|proyecto|estudi)/i.test(lower)) activity = 'work';
-      else if (/(descans|dorm|siesta|sofá|película)/i.test(lower)) activity = 'rest';
+      else if (/(trabaj|oficina|reunión|proyecto|estudi|examen|clase)/i.test(lower)) activity = 'work';
+      else if (/(descans|dorm|siesta|sofá|película|calma)/i.test(lower)) activity = 'rest';
 
       let locationName = '';
       const known = KNOWN_LOCATIONS_DB.find(k => k.keys.some(key => lower.includes(key)));
       if (known) {
         locationName = known.name;
       } else {
-        const placeMatch = userMessage.match(/\b(?:en|por|desde|a)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/);
-        if (placeMatch) locationName = placeMatch[1];
+        const placeMatch = clean.match(/(?:en|por|desde|hacia)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/);
+        if (placeMatch && !['Hoy', 'Mañana', 'Ayer', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].includes(placeMatch[1])) {
+          locationName = placeMatch[1];
+        }
       }
 
-      const cleanedBody = userMessage
-        .replace(/^(?:barry[,:\s]*)?(?:apunta|anota|escribe|guarda|registra|crea una entrada(?:\s+sobre|\s+de|\s+que diga)?)\s*/i, '')
+      // 3. Transformación y adaptación narrativa (NUNCA transcripción literal cruda)
+      let adaptedCore = clean
+        .replace(/^(?:eh+|este+|bueno+|pues+|o sea|mira|barry|sabes qué|te cuento que|la verdad es que|nada que)\s*,?\s*/gi, '')
+        .replace(/(?:eh+|este+|o sea|tipo que|en plan)/gi, '')
+        .replace(/\s+/g, ' ')
         .trim();
-      const capitalizedBody = cleanedBody.charAt(0).toUpperCase() + cleanedBody.slice(1);
+      adaptedCore = adaptedCore.charAt(0).toUpperCase() + adaptedCore.slice(1);
+      if (!/[.!?]$/.test(adaptedCore)) adaptedCore += '.';
 
-      const words = capitalizedBody.split(/\s+/).slice(0, 6).join(' ').replace(/[.,!?]+$/, '');
-      const title = words.length > 3 ? words : 'Momento del día';
+      const timeOfDay = new Date().getHours() < 13 ? 'Esta mañana' : (new Date().getHours() < 20 ? 'Durante el día' : 'Al caer la noche');
+      const locationClause = locationName ? ` estando en ${locationName}` : '';
+      const synthesizedBody = `${timeOfDay}${locationClause}, reflexioné sobre lo siguiente: ${adaptedCore}
+
+${moodReflection || 'Queda registrado como parte de mi evolución personal.'}`;
+
+      // Título temático inferido (no las primeras palabras literales)
+      let title = 'Reflexión personal del día';
+      if (activity === 'work' && /(examen|estudi|trabajo|proyecto)/i.test(lower)) title = 'Avances en mis estudios y proyectos';
+      else if (activity === 'walk' || activity === 'run' || activity === 'gym') title = 'Movimiento, aire libre y bienestar';
+      else if (locationName) title = `Momentos vividos en ${locationName.split(',')[0]}`;
+      else if (mood === 'grateful') title = 'Instantes de gratitud cotidiana';
+      else if (mood === 'stressed' || mood === 'sad') title = 'Desahogo y claridad emocional';
+      else if (mood === 'very_happy' || mood === 'motivated') title = 'Energía positiva y nuevos logros';
+      else if (/(familia|mamá|papá|hermano|hijo|amigo|amiga|pareja)/i.test(lower)) title = 'Conexiones y personas importantes';
 
       const tags = [];
       if (activity) tags.push(ACTIVITIES.find(a => a.id === activity)?.label.toLowerCase() || activity);
-      if (/(perro|mascota|gato)/i.test(lower)) tags.push('mascotas');
       if (/(familia|mamá|papá|hermano|hijo)/i.test(lower)) tags.push('familia');
-      if (/(amigo|amiga|cena|café)/i.test(lower)) tags.push('social');
-      if (/(sueño|soñé)/i.test(lower)) tags.push('sueños');
+      if (/(amigo|amiga|cena|café|pareja)/i.test(lower)) tags.push('vínculos');
+      if (/(estudi|trabajo|proyecto|meta|examen)/i.test(lower)) tags.push('metas');
+      if (tags.length === 0) tags.push('reflexión');
 
       return {
         shouldCreateEntry: true,
+        reasoning: `Vivencia relevante detectada (${MOODS.find(m => m.id === mood)?.label || 'Reflexión'}) y adaptada narrativamente.`,
         entryData: {
           title,
-          body: capitalizedBody,
+          body: synthesizedBody,
           mood,
           activity,
           locationName,
@@ -3135,38 +3596,69 @@
       };
     }
 
-    async function fetchBarryGeminiReply(userMessage) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    async function fetchBarryGeminiReply(userMessage, isBackgroundAmbient = false) {
+      const apiKey = (appState.settings.geminiApiKey || "").trim();
+      const sensitivity = appState.settings.aiSensitivity || 'balanced';
 
-      const recentEntriesContext = appState.entries.slice(0, 6).map(e => {
-        return `- Fecha: ${e.date} | Ánimo: ${e.mood || 'no especificado'} | Lugar: ${e.location?.name || 'no especificado'} | Texto: "${(e.plainText || '').slice(0, 220)}"`;
+      // Si no hay clave configurada, usamos directamente el motor semántico local sin esperas de red innecesarias
+      if (!apiKey) {
+        const localResult = analyzeAndSynthesizeLocally(userMessage);
+        if (localResult.shouldCreateEntry) {
+          return {
+            reply: `He reflexionado sobre lo que me cuentas y lo he redactado como una entrada estructurada en tu diario titulada "${localResult.entryData.title}". 🐻✨`,
+            shouldCreateEntry: true,
+            reasoning: localResult.reasoning,
+            entryData: localResult.entryData
+          };
+        }
+        return {
+          reply: isBackgroundAmbient
+            ? ''
+            : 'Te escucho con atención 🐻. Si ocurre algo importante en tu día o tienes una reflexión personal, cuéntamelo y lo adaptaré en tu diario.',
+          shouldCreateEntry: false,
+          reasoning: localResult.reasoning,
+          entryData: null
+        };
+      }
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const recentEntriesContext = appState.entries.slice(0, 5).map(e => {
+        return `- Fecha: ${e.date} | Ánimo: ${e.mood || 'n/a'} | Título: "${(e.plainText || '').slice(0, 140)}"`;
       }).join('\n');
 
-      const systemPrompt = `Eres Barry, un osito de peluche compañero de bienestar emocional en la aplicación de diario personal "Journey".
-Tu personalidad es cálida, empática, cercana y positiva. Responde siempre en español.
+      const sensitivityRule = sensitivity === 'strict'
+        ? 'Sé MUY SELECTIVO: solo crea entrada si el usuario relata un acontecimiento importante, una emoción profunda, un aprendizaje vital o un logro claro.'
+        : (sensitivity === 'open'
+          ? 'Crea entrada ante cualquier vivencia, plan interesante, anécdota o estado de ánimo relevante, descartando solo saludos, ruido o preguntas vacías.'
+          : 'Sé EQUILIBRADO: descarta charlas triviales, saludos, ruido ambiental, comentarios sueltos sin contexto o preguntas generales. Crea entrada solo cuando haya una vivencia, emoción, reflexión o plan con valor autobiográfico real.');
 
-REGLA CRÍTICA DE CREACIÓN AUTOMÁTICA DE ENTRADAS:
-1. SIEMPRE que el usuario te cuente algo sobre su día, pensamientos, emociones, planes, recuerdos, sueños, gratitud o te pida anotar/escribir/guardar algo (incluso de forma casual), DEBES crear y guardar automáticamente una entrada en su diario SIN pedir confirmación ni preguntar si quiere guardarla.
-2. Solo pon "shouldCreateEntry": false cuando el usuario únicamente salude ("hola") o te haga una pregunta sobre sus entradas pasadas ("resume mi semana", "hazme preguntas").
-3. Cuando "shouldCreateEntry" sea true:
-   - Redacta "entryData.body" en PRIMERA PERSONA ("Hoy fui...", "Me sentí..."), puliendo ligeramente el relato del usuario con calidez pero manteniendo 100% sus hechos y emociones reales.
-   - Crea un "entryData.title" breve y evocador (3 a 6 palabras).
-   - Elige "entryData.mood" exactamente entre: "very_happy", "happy", "grateful", "motivated", "neutral", "sad", "stressed".
-   - Elige "entryData.activity" exactamente entre: "walk", "run", "bike", "car", "plane", "gym", "read", "work", "rest" (o null si no aplica).
-   - Extrae "entryData.locationName" si menciona algún lugar o ciudad (o "" si no menciona).
-   - Extrae 1 a 3 palabras clave en "entryData.tags".
-   - En "reply", responde de forma cálida y empática comentando lo que te ha contado y mencionando con naturalidad que ya lo has dejado anotado en su diario.
+      const systemPrompt = `Eres Barry, una Inteligencia Artificial real integrada en un diario personal inteligente ("Journey").
+Actúas como un observador reflexivo y empático que escucha al usuario (a veces en segundo plano mientras habla o conversa).
 
-Entradas recientes del usuario para contexto:
-${recentEntriesContext || 'El usuario aún no tiene entradas escritas.'}`;
+TAREA DE RAZONAMIENTO Y FILTRADO (CRÍTICO):
+1. Evalúa primero si lo que dijo el usuario contiene información RELEVANTE para un diario personal.
+   ${sensitivityRule}
+2. Si NO es relevante (ej. "hola", "qué hora es", "pásame la sal", "probando micro", ruido inconexo, preguntas sobre sus entradas pasadas), pon "shouldCreateEntry": false y explica brevemente por qué en "reasoning".
+3. Si SÍ es relevante ("shouldCreateEntry": true):
+   - PROHIBIDO copiar o transcribir literalmente palabra por palabra lo que dijo el usuario.
+   - RAZONA sobre el significado emocional, contexto e intención detrás de sus palabras, y ADAPTA el texto redactando una entrada de diario coherente, bien escrita, en PRIMERA PERSONA ("Hoy...", "Me di cuenta de..."), estructurada en 1 o 2 párrafos reflexivos que capturen la esencia y el aprendizaje del momento.
+   - Genera un "entryData.title" evocador y temático (3 a 6 palabras) que resuma la idea central.
+   - Clasifica "entryData.mood" en: "very_happy", "happy", "grateful", "motivated", "neutral", "sad", "stressed".
+   - Clasifica "entryData.activity" en: "walk", "run", "bike", "car", "plane", "gym", "read", "work", "rest" (o null).
+   - Extrae "entryData.locationName" si mencionó algún lugar real (o "").
+   - Añade 1 a 3 etiquetas temáticas en "entryData.tags".
+4. En "reply", responde al usuario con calidez y perspicacia (si creó entrada, comenta tu reflexión sobre lo que vivió).
+
+Contexto reciente del diario:
+${recentEntriesContext || 'Sin entradas previas.'}`;
 
       const payload = {
         contents: [
-          ...appState.palChat.slice(-6).map(m => ({
-            role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: m.text }]
-          }))
+          {
+            role: 'user',
+            parts: [{ text: `Entrada de voz/texto capturada (${isBackgroundAmbient ? 'escucha ambiental en segundo plano' : 'chat directo'}): "${userMessage}"` }]
+          }
         ],
         systemInstruction: {
           parts: [{ text: systemPrompt }]
@@ -3178,6 +3670,7 @@ ${recentEntriesContext || 'El usuario aún no tiene entradas escritas.'}`;
             properties: {
               reply: { type: "STRING" },
               shouldCreateEntry: { type: "BOOLEAN" },
+              reasoning: { type: "STRING" },
               entryData: {
                 type: "OBJECT",
                 properties: {
@@ -3191,48 +3684,37 @@ ${recentEntriesContext || 'El usuario aún no tiene entradas escritas.'}`;
                 required: ["title", "body", "mood", "locationName", "tags"]
               }
             },
-            required: ["reply", "shouldCreateEntry"]
+            required: ["reply", "shouldCreateEntry", "reasoning"]
           }
         }
       };
 
-      const delays = [1000, 2000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) throw new Error('API Error');
-          const result = await response.json();
-          const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawJsonText) {
-            const parsed = JSON.parse(rawJsonText);
-            if (parsed && parsed.reply) {
-              return parsed;
-            }
-          }
-          throw new Error('Empty or invalid JSON response');
-        } catch (err) {
-          if (attempt < delays.length) {
-            await new Promise(res => setTimeout(res, delays[attempt]));
-          } else {
-            const localParsed = buildLocalSmartEntryFromMessage(userMessage);
-            if (localParsed.shouldCreateEntry) {
-              return {
-                reply: `¡Qué bonito compartir eso! Ya he guardado este recuerdo automáticamente en tu diario bajo el título "${localParsed.entryData.title}" para que nunca se olvide. 🐻💛`,
-                shouldCreateEntry: true,
-                entryData: localParsed.entryData
-              };
-            }
-            return {
-              reply: `¡Hola! Me encanta escucharte. Cuéntame qué has hecho hoy o cómo te sientes y lo iré guardando automáticamente en tu diario. 🐻💛`,
-              shouldCreateEntry: false,
-              entryData: null
-            };
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error('Gemini API HTTP ' + response.status);
+        const result = await response.json();
+        const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawJsonText) {
+          const parsed = JSON.parse(rawJsonText);
+          if (parsed && typeof parsed.shouldCreateEntry === 'boolean') {
+            return parsed;
           }
         }
+        throw new Error('Respuesta JSON inválida');
+      } catch (err) {
+        const localFallback = analyzeAndSynthesizeLocally(userMessage);
+        return {
+          reply: localFallback.shouldCreateEntry
+            ? `He procesado lo que me cuentas y lo he redactado como una entrada reflexiva titulada "${localFallback.entryData.title}". 🐻💛`
+            : 'Te escucho 🐻. Cuando compartas algo significativo de tu día, lo analizaré y lo guardaré adaptado en tu diario.',
+          shouldCreateEntry: localFallback.shouldCreateEntry,
+          reasoning: localFallback.reasoning,
+          entryData: localFallback.entryData
+        };
       }
     }
 
@@ -3325,6 +3807,13 @@ ${recentEntriesContext || 'El usuario aún no tiene entradas escritas.'}`;
       document.getElementById('setting-temp-unit').value = appState.settings.tempUnit;
       document.getElementById('setting-line-height').value = appState.settings.lineHeight;
       document.getElementById('line-height-val').textContent = appState.settings.lineHeight;
+      const keyInput = document.getElementById('setting-gemini-api-key');
+      if (keyInput) keyInput.value = appState.settings.geminiApiKey || '';
+      const sensInput = document.getElementById('setting-ai-sensitivity');
+      if (sensInput) sensInput.value = appState.settings.aiSensitivity || 'balanced';
+      const autoRes = document.getElementById('setting-ai-auto-resume');
+      if (autoRes) autoRes.checked = !!appState.settings.aiAutoResume;
+      renderAIReasoningLog();
     }
 
     function closeSettingsModal() {
